@@ -1,0 +1,843 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="RubberJoints">
+<meta name="theme-color" content="#111318">
+<title>RubberJoints</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+:root{
+  --bg:#111318;--s1:#191c24;--s2:#21252f;--s3:#2a2f3b;
+  --brd:#262b38;--tx:#e4e6ec;--tx2:#a0a5b8;--tx3:#5e6478;
+  --acc:#7b9aff;--grn:#45c4a0;--org:#e8a84c;--red:#e86464;--pur:#a78bfa;--yel:#ecd06c;
+  --nav:64px;--sab:env(safe-area-inset-bottom,0px);
+}
+html,body{height:100%;overflow:hidden;background:var(--bg);color:var(--tx);
+  font-family:-apple-system,BlinkMacSystemFont,'SF Pro Text',system-ui,sans-serif;
+  font-size:15px;line-height:1.5}
+#app{height:100%;display:flex;flex-direction:column}
+.scroll{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;
+  padding:0 16px calc(var(--nav) + var(--sab) + 20px)}
+
+/* NAV */
+.nav{position:fixed;bottom:0;left:0;right:0;
+  height:calc(var(--nav) + var(--sab));padding-bottom:var(--sab);
+  background:var(--s1);border-top:1px solid var(--brd);
+  display:flex;z-index:100}
+.nav button{flex:1;display:flex;flex-direction:column;align-items:center;
+  justify-content:center;gap:2px;background:none;border:none;
+  color:var(--tx3);font-size:10px;font-weight:600;cursor:pointer}
+.nav button.on{color:var(--acc)}
+.nav button svg{width:22px;height:22px}
+
+/* HEADER */
+.hdr{text-align:center;padding:20px 0 4px}
+.hdr .logo{font-size:11px;font-weight:800;letter-spacing:.18em;color:var(--acc);text-transform:uppercase}
+.hdr .pill{display:inline-block;margin-top:6px;padding:4px 14px;border-radius:20px;
+  font-size:12px;font-weight:600;background:rgba(123,154,255,.1);color:var(--acc)}
+
+/* TODAY HERO */
+.hero{text-align:center;padding:16px 0 20px}
+.hero .day{font-size:26px;font-weight:700;letter-spacing:-.02em}
+.hero .typ{font-size:14px;color:var(--tx2);margin-top:2px}
+.hero .dur{font-size:12px;color:var(--tx3);margin-top:2px}
+
+/* CARDS */
+.card{background:var(--s1);border:1px solid var(--brd);border-radius:16px;padding:16px;margin-bottom:14px}
+.card-t{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.07em;color:var(--tx3);margin-bottom:10px}
+
+/* CHECKLIST ITEMS (steps + supplements) */
+.chk{display:flex;align-items:flex-start;gap:14px;padding:13px 0;
+  border-bottom:1px solid rgba(38,43,56,.7);cursor:pointer;-webkit-user-select:none;user-select:none}
+.chk:last-child{border-bottom:none}
+.chk-box{width:26px;height:26px;border-radius:8px;border:2px solid var(--tx3);
+  display:flex;align-items:center;justify-content:center;flex-shrink:0;
+  margin-top:1px;transition:all .15s}
+.chk.done .chk-box{background:var(--grn);border-color:var(--grn)}
+.chk.done .chk-box::after{content:'✓';color:#fff;font-size:15px;font-weight:700}
+.chk.done .chk-name{opacity:.45;text-decoration:line-through}
+.chk-body{flex:1;min-width:0}
+.chk-name{font-size:14px;font-weight:600;transition:opacity .15s}
+.chk-sub{font-size:12px;color:var(--tx3);margin-top:1px}
+.chk-right{font-size:12px;color:var(--tx3);font-weight:500;white-space:nowrap;margin-top:4px;flex-shrink:0}
+
+/* Dot badges */
+.dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px;vertical-align:middle}
+.dot.mob{background:var(--grn)}.dot.str{background:var(--pur)}
+.dot.wtool{background:var(--org)}.dot.rtool{background:var(--acc)}
+.dot.supp{background:var(--yel)}
+
+/* Section dividers */
+.sdiv{padding:10px 0 4px;font-size:10px;font-weight:700;text-transform:uppercase;
+  letter-spacing:.1em;color:var(--tx3);border-bottom:1px solid var(--brd)}
+
+/* EXPAND DETAIL */
+.detail{display:none;margin-top:8px;padding:10px 14px;background:var(--s2);border-radius:10px;font-size:13px;color:var(--tx2);line-height:1.6}
+.detail.open{display:block}
+.detail strong{color:var(--tx);font-weight:600}
+.detail .cue{padding-left:14px;position:relative;margin:3px 0}
+.detail .cue::before{content:'•';position:absolute;left:0;color:var(--acc)}
+
+/* SETTINGS */
+.srow{display:flex;justify-content:space-between;align-items:center;padding:13px 0;border-bottom:1px solid rgba(38,43,56,.6)}
+.srow:last-child{border-bottom:none}
+.slbl{font-size:14px;font-weight:500}
+.ssub{font-size:11px;color:var(--tx3)}
+input[type="date"]{background:var(--s2);color:var(--tx);border:1px solid var(--brd);border-radius:8px;padding:8px 12px;font-size:14px}
+.tog{width:46px;height:28px;border-radius:14px;background:var(--s3);position:relative;cursor:pointer;transition:background .2s;flex-shrink:0}
+.tog.on{background:var(--grn)}
+.tog i{width:22px;height:22px;border-radius:50%;background:#fff;position:absolute;top:3px;left:3px;transition:left .2s;display:block}
+.tog.on i{left:21px}
+
+/* PROGRESS */
+.pgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px}
+.pbox{background:var(--s2);border-radius:12px;padding:14px;text-align:center}
+.pbox .v{font-size:22px;font-weight:700;color:var(--acc)}
+.pbox .l{font-size:10px;color:var(--tx3);text-transform:uppercase;letter-spacing:.04em;margin-top:2px}
+.ms-item{display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid rgba(38,43,56,.5)}
+.ms-item:last-child{border-bottom:none}
+.ms-dot{width:26px;height:26px;border-radius:50%;border:2px solid var(--tx3);display:flex;align-items:center;justify-content:center;font-size:12px;flex-shrink:0}
+.ms-dot.dn{background:var(--grn);border-color:var(--grn);color:#fff}
+.ms-n{font-size:14px;font-weight:500}
+.ms-s{font-size:11px;color:var(--tx3)}
+.ms-btn{background:var(--s2);border:1px solid var(--brd);color:var(--grn);padding:5px 12px;border-radius:8px;font-size:11px;font-weight:600;cursor:pointer;flex-shrink:0}
+
+/* LIBRARY */
+.sinput{width:100%;padding:11px 14px;background:var(--s2);border:1px solid var(--brd);border-radius:10px;color:var(--tx);font-size:14px;margin-bottom:12px;outline:none}
+.sinput::placeholder{color:var(--tx3)}
+.lcard{background:var(--s1);border:1px solid var(--brd);border-radius:12px;padding:13px;margin-bottom:8px;cursor:pointer}
+.lcard:active{background:var(--s2)}
+.lcard .ln{font-size:14px;font-weight:600;margin-bottom:1px}
+.lcard .lm{font-size:12px;color:var(--tx3)}
+.ldet h3{font-size:20px;font-weight:700;margin-bottom:4px}
+.ldet .lcat{font-size:13px;color:var(--acc);font-weight:600;margin-bottom:14px}
+.ldet .lsec{margin-bottom:14px}
+.ldet .lst{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.07em;color:var(--tx3);margin-bottom:5px}
+.ldet p{font-size:14px;color:var(--tx2);line-height:1.6}
+.tag{display:inline-block;padding:2px 8px;border-radius:6px;font-size:11px;font-weight:600;margin-right:4px;margin-bottom:4px;background:var(--s2);color:var(--tx2)}
+.bbtn{background:none;border:none;color:var(--acc);font-size:14px;font-weight:600;cursor:pointer;padding:4px 0;margin-bottom:14px}
+
+/* LEGEND */
+.legend{display:flex;gap:12px;flex-wrap:wrap;margin-bottom:10px}
+.legend span{font-size:11px;color:var(--tx3);display:flex;align-items:center;gap:4px}
+
+/* RESPONSIVE */
+#app{max-width:480px;margin:0 auto;position:relative;border-left:1px solid var(--brd);border-right:1px solid var(--brd)}
+.nav{max-width:480px;left:50%!important;transform:translateX(-50%)}
+@media(min-width:520px){body{background:#0a0c10}#app{box-shadow:0 0 60px rgba(123,154,255,.04)}.scroll{padding:0 20px calc(var(--nav) + var(--sab) + 20px)}}
+.hdr{padding:14px 0 2px}.hero{padding:10px 0 14px}.hero .day{font-size:22px}.hero .typ{font-size:13px}
+.legend{margin-bottom:6px}
+.card{box-shadow:0 2px 12px rgba(0,0,0,.3),0 0 0 1px var(--brd);border:none;margin-bottom:12px}
+.chk .chk-sub{display:none}
+.chk{padding:11px 0}
+
+/* ACTIVITY BARS */
+.act-bars{padding:14px 16px;margin-bottom:12px;background:var(--s1);border-radius:16px;box-shadow:0 2px 12px rgba(0,0,0,.3)}
+.act-bars .ab-title{font-size:10px;font-weight:800;text-transform:uppercase;letter-spacing:.1em;color:var(--tx3);margin-bottom:12px}
+.act-row{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+.act-row:last-child{margin-bottom:0}
+.act-label{font-size:11px;font-weight:700;width:68px;flex-shrink:0;text-align:left}
+.act-track{flex:1;height:10px;background:var(--s3);border-radius:5px;overflow:hidden}
+.act-fill{height:100%;border-radius:5px;transition:width .5s cubic-bezier(.25,.46,.45,.94)}
+.act-fill.complete{box-shadow:0 0 8px currentColor}
+.act-count{font-size:11px;font-weight:700;color:var(--tx3);width:32px;flex-shrink:0;text-align:right}
+.act-count .act-done{color:var(--tx)}
+.sess-progress{display:flex;align-items:center;gap:10px;padding:0 0 12px}
+.sess-progress .bar-track{flex:1;height:4px;background:var(--s3);border-radius:2px;overflow:hidden}
+.sess-progress .bar-fill{height:100%;background:var(--grn);border-radius:2px;transition:width .3s ease}
+.sess-progress .bar-label{font-size:11px;font-weight:700;color:var(--tx3);white-space:nowrap}
+
+/* SECTION DIVIDERS (improved) */
+.sdiv{padding:14px 0 6px;font-size:10px;font-weight:800;text-transform:uppercase;letter-spacing:.12em;color:var(--acc);border-bottom:none;opacity:.6}
+
+/* CALENDAR VIEW */
+.cal-week{display:flex;flex-direction:column;gap:8px}
+.cal-day{background:var(--s1);border-radius:14px;padding:12px 14px;box-shadow:0 2px 12px rgba(0,0,0,.3)}
+.cal-day.is-today{outline:2px solid var(--acc);outline-offset:-2px}
+.cal-day-hdr{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
+.cal-day-name{font-size:14px;font-weight:700}
+.cal-day-date{font-size:11px;color:var(--tx3);font-weight:600}
+.cal-day-type{font-size:10px;color:var(--tx3);margin-bottom:8px}
+.cal-bars{display:flex;flex-direction:column;gap:6px}
+.cal-bar-row{display:flex;align-items:center;gap:8px}
+.cal-bar-lbl{font-size:10px;font-weight:700;width:58px;flex-shrink:0;text-align:right}
+.cal-bar-track{flex:1;height:8px;background:var(--s3);border-radius:4px;overflow:hidden}
+.cal-bar-fill{height:100%;border-radius:4px}
+.cal-bar-fill.full{box-shadow:0 0 6px currentColor}
+.cal-bar-ct{font-size:10px;font-weight:700;color:var(--tx3);width:28px;flex-shrink:0}
+.cal-bar-ct .dn{color:var(--tx)}
+.cal-empty{text-align:center;font-size:12px;color:var(--tx3);padding:4px 0;font-style:italic}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script>
+// ==================== DATA ====================
+const EX={
+"hot-tub":{id:"hot-tub",n:"Hot Tub",cat:"warmup_tool",tgt:["Full Body"],
+  desc:"Soak at 100–104°F. Gentle ankle circles, wrist circles, slow neck rotations while soaking.",
+  cues:["Submerge to chest","Gentle joint circles while soaking","Breathe deep, relax"],
+  expl:"Raises tissue temp, increases synovial fluid, reduces stiffness. Joints will have noticeably more range after.",
+  ph:[1,2],warn:"Exit if dizzy. Stay hydrated."},
+"vibration-plate":{id:"vibration-plate",n:"Vibration Plate",cat:"warmup_tool",tgt:["Full Body"],
+  desc:"Stand with slight knee bend. Can do calf raises, light squats, or just stand. Low intensity.",
+  cues:["Soft knee bend","Shift weight gently","Light calf raises OK"],
+  expl:"Whole-body vibration increases blood flow, activates muscle spindles, primes the neuromuscular system.",
+  ph:[1,2],warn:null},
+"cars-routine":{id:"cars-routine",n:"CARs Routine",yt:"Controlled Articular Rotations mobility routine",cat:"mobility",tgt:["All Joints"],
+  desc:"Controlled Articular Rotations — slow circles through full range at every joint: neck, shoulders, wrists, spine, hips (use wall), knees, ankles.",
+  cues:["8-10 sec per circle","Create full-body tension to isolate each joint","Go as far as possible WITHOUT pain"],
+  expl:"Daily joint health practice from FRC. Maintains and expands range of motion, sends nutrients to cartilage.",
+  ph:[1,2],warn:null},
+"90-90-hip-switch":{id:"90-90-hip-switch",n:"90/90 Hip Switch",cat:"mobility",tgt:["Hips"],
+  desc:"Sit on floor, both legs at 90°. Lean over front shin, hold, then windshield-wiper switch to other side.",
+  cues:["Sit tall—don't round back","Feel stretch in outer hip (front) and inner thigh (back)","Lift knees to switch"],
+  expl:"Opens hip internal and external rotation simultaneously. The switch builds active control through range.",
+  ph:[1,2],warn:"Cushion under hips if you can't sit upright."},
+"shinbox-getup":{id:"shinbox-getup",n:"Shinbox Get-Up",cat:"mobility",tgt:["Hips","Core"],
+  desc:"From 90/90, drive through front foot to rise to tall kneeling, reverse back down. Alternate sides.",
+  cues:["Push through front foot, squeeze glute at top","Control the descent","Use hands at first if needed"],
+  expl:"Combines hip mobility with strength. Teaches moving in/out of ground positions with control.",
+  ph:[2],warn:"Pad under knees. Hands for assist at first."},
+"worlds-greatest-stretch":{id:"worlds-greatest-stretch",n:"World's Greatest Stretch",cat:"mobility",tgt:["Hips","T-Spine","Ankles"],
+  desc:"Deep lunge → inside hand down → rotate & reach to ceiling → push hips back for hamstring stretch. One rep.",
+  cues:["Back knee can touch ground","Rotate through mid-back, not lower","Follow hand with eyes"],
+  expl:"Hits hip flexors, adductors, thoracic rotation, hamstrings, ankles in one flow. Maximum mobility per rep.",
+  ph:[1,2],warn:null},
+"deep-squat-hold":{id:"deep-squat-hold",n:"Deep Squat Hold",cat:"mobility",tgt:["Hips","Knees","Ankles"],
+  desc:"Phase 1: Assisted (hold rack/TRX). Phase 2: Free. Feet wider than hips, toes out 15-30°. Sit in the bottom.",
+  cues:["Push knees out over toes","Heels flat—use plate under heels if needed","Breathe and relax into it"],
+  expl:"The deep squat is the fundamental human resting position. Restoring this opens hips, ankles, and knees simultaneously.",
+  ph:[1,2],warn:"Use support in Phase 1."},
+"couch-stretch":{id:"couch-stretch",n:"Couch Stretch",cat:"mobility",tgt:["Hips","Quads"],
+  desc:"Rear foot on bench/wall behind you, front foot planted. Squeeze glute on back leg, shift weight forward.",
+  cues:["Squeeze glute HARD on stretched side","Don't arch lower back—tuck pelvis","Torso upright"],
+  expl:"Targets hip flexors and quads shortened from sitting. #1 reason people 40+ feel stiff going from chair to kneeling.",
+  ph:[1,2],warn:"Pad under back knee."},
+"wall-ankle-mob":{id:"wall-ankle-mob",n:"Wall Ankle Mobilization",cat:"mobility",tgt:["Ankles"],
+  desc:"Foot 3-4\" from wall, drive knee forward over toes toward wall. Heel stays flat. Slow controlled reps.",
+  cues:["Heel glued to floor","Knee forward and slightly out","2 sec each direction"],
+  expl:"Ankle dorsiflexion is critical for squatting, kneeling, stairs. Most 40+ have lost significant range here.",
+  ph:[1,2],warn:null},
+"open-book":{id:"open-book",n:"Open Book (T-Spine)",yt:"open book thoracic spine rotation stretch",cat:"mobility",tgt:["T-Spine"],
+  desc:"Side-lying, knees stacked/bent 90°. Top arm reaches to opposite side, opening chest to ceiling. 2-3 sec hold at end.",
+  cues:["Keep knees stacked","Rotate through mid-back","Exhale as you open"],
+  expl:"Restores thoracic rotation—critical for shoulder health and walking gait. Most desk workers lose 40-50% of this.",
+  ph:[1,2],warn:null},
+"dead-hang":{id:"dead-hang",n:"Dead Hang",cat:"mobility",tgt:["Shoulders","Spine","Grip"],
+  desc:"Hang from pull-up bar, straight arms. Active shoulders (slight pull-down). Build time gradually.",
+  cues:["Grip just outside shoulder width","Pull shoulder blades down gently","Let bodyweight decompress spine"],
+  expl:"Decompresses spine, opens shoulder capsule, builds grip. Research suggests it can resolve shoulder impingement.",
+  ph:[1,2],warn:"Feet on box for partial weight if needed."},
+"quadruped-rocking":{id:"quadruped-rocking",n:"Quadruped Rocking",cat:"mobility",tgt:["Hips","Ankles"],
+  desc:"Hands and knees. Rock hips back toward heels, then forward past shoulders. Slow and controlled.",
+  cues:["Neutral spine throughout","Push back as far as you can without rounding","3 sec each direction"],
+  expl:"Gentle, low-threat way to open hips and ankles. Original Strength reset that tells the nervous system these ranges are safe.",
+  ph:[1,2],warn:null},
+"hip-flexor-pails-rails":{id:"hip-flexor-pails-rails",n:"Hip Flexor PAILs/RAILs",yt:"hip flexor PAILs RAILs FRC stretch",cat:"mobility",tgt:["Hips"],
+  desc:"Half-kneeling stretch. 2 min passive → 10-20s PAILs (push knee into floor) → 10-20s RAILs (try to lift knee) → 1 min hold new range.",
+  cues:["Squeeze glute on kneeling side","PAILs: push DOWN into floor","RAILs: try to LIFT back knee (it won't move)"],
+  expl:"FRC end-range strengthening. Isometric contractions teach your nervous system the new range is safe and usable.",
+  ph:[2],warn:"Thick pad under knee."},
+"90-90-pails-rails":{id:"90-90-pails-rails",n:"90/90 PAILs/RAILs",yt:"90 90 hip PAILs RAILs FRC stretch",cat:"mobility",tgt:["Hips"],
+  desc:"90/90 position. 2 min passive hold → 10-20s PAILs (press knee into floor) → 10-20s RAILs (try to lift knee) → 1 min hold.",
+  cues:["Breathe through passive hold","30-50% effort to start","Increase intensity over weeks"],
+  expl:"End-range strengthening for hip rotation. Builds usable mobility vs. passive flexibility that vanishes when you stand.",
+  ph:[2],warn:null},
+"ankle-pails-rails":{id:"ankle-pails-rails",n:"Ankle PAILs/RAILs",yt:"ankle dorsiflexion PAILs RAILs FRC",cat:"mobility",tgt:["Ankles"],
+  desc:"Knee-to-wall stretch. 2 min hold → 10s PAILs (push foot into floor) → 10s RAILs (pull shin forward) → 1 min hold.",
+  cues:["Heel glued to floor","PAILs: push whole foot into ground","RAILs: pull shin forward"],
+  expl:"Builds ankle range you can actually use. Essential for deep squatting, kneeling, stairs.",
+  ph:[2],warn:null},
+"goblet-squat":{id:"goblet-squat",n:"Goblet Squat (3s Pause)",cat:"strength",tgt:["Hips","Knees","Core"],
+  desc:"Hold KB/DB at chest. Squat to full depth. 3 second pause at bottom. Start light (15-20 lbs).",
+  cues:["3 second pause—count it","Chest up, heels down","Knees track over toes"],
+  expl:"Paused goblet squat strengthens deep squat under load. The pause builds connective tissue at bottom range.",
+  ph:[2],warn:"Start very light. The pause makes even 20 lbs hard."},
+"turkish-getup":{id:"turkish-getup",n:"Turkish Get-Up",cat:"strength",tgt:["Full Body"],
+  desc:"Lying → elbow → hand → bridge → kneeling → standing. Reverse. Start bodyweight, progress to light KB.",
+  cues:["Eyes on hand/weight at all times","Each position is a pause","Pack shoulder—push weight to ceiling"],
+  expl:"The single best full-body movement for joint health. Hits every joint through full ROM with stability demands.",
+  ph:[2],warn:"Master bodyweight first."},
+"cossack-squat":{id:"cossack-squat",n:"Cossack Squat",cat:"strength",tgt:["Hips","Knees","Ankles"],
+  desc:"Wide stance. Shift to one leg, deep single-leg squat, other leg straight. Alternate.",
+  cues:["Heel flat on working leg","Straight leg toe points UP","Go as low as you can with control"],
+  expl:"Single-leg strength through huge ROM. Improves lateral hip mobility and adductor flexibility simultaneously.",
+  ph:[2],warn:"Hold rack/TRX for balance at first."},
+"jefferson-curl":{id:"jefferson-curl",n:"Jefferson Curl",cat:"strength",tgt:["Spine","Hamstrings"],
+  desc:"Stand on box. Very light weight (5-10 lbs). Tuck chin, roll down one vertebra at a time past toes. Roll back up. Extremely slow.",
+  cues:["5 lbs MAX to start","10+ seconds down, 10+ up","Roll one vertebra at a time"],
+  expl:"Strengthens spine in flexion. Used in gymnastics and FRC. Builds resilient spinal connective tissue. Must be light and slow.",
+  ph:[2],warn:"START VERY LIGHT. Skip if disc issues."},
+"hydro-massager":{id:"hydro-massager",n:"Hydro Massager",cat:"recovery_tool",tgt:["Full Body"],
+  desc:"Lie on hydro massage bed. Full body program. Medium-firm pressure. Focus on lower back and hips.",
+  cues:["Medium-firm, not max","Focus lower back and hips","Breathe and relax completely"],
+  expl:"Water-jet massage increases blood flow, reduces tension, promotes parasympathetic activation.",
+  ph:[1,2],warn:null},
+"steam-sauna":{id:"steam-sauna",n:"Steam Sauna",cat:"recovery_tool",tgt:["Full Body"],
+  desc:"110-120°F steam. Gentle seated spinal rotations, figure-4 stretch, wrist/ankle circles. Deep breathing.",
+  cues:["Breathe through nose, out mouth","Gentle stretching only","Hydrate before and after"],
+  expl:"Moist heat penetrates connective tissue deeply. Promotes blood flow, reduces soreness, supports collagen remodeling.",
+  ph:[1,2],warn:"Exit if dizzy. 16-20 oz water before."},
+"dry-sauna":{id:"dry-sauna",n:"Dry Sauna",cat:"recovery_tool",tgt:["Full Body"],
+  desc:"150-175°F dry heat. Start lower bench. 10-15 min. Exit when you feel strong urge to cool down.",
+  cues:["Start on lower bench","10-15 min is plenty","Don't push through dizziness"],
+  expl:"Heat shock protein production, reduces TNF-α and CRP, boosts anti-inflammatory IL-10, cardiovascular conditioning.",
+  ph:[1,2],warn:"Stay hydrated. Check with doc if BP issues."},
+"compex-warmup":{id:"compex-warmup",n:"Compex — Warmup",yt:"Compex EMS muscle warmup program",cat:"recovery_tool",tgt:["Quads","Glutes"],
+  desc:"Warmup program. Quads: pad at hip crease → above kneecap. Glutes: center → lower/outer. Increase to visible twitch.",
+  cues:["Warmup program (not Recovery)","Quads: hip crease → above kneecap","Glutes: center → lower/outer","Increase until visible twitch"],
+  expl:"EMS warmup activates muscle fibers without joint stress. Increases blood flow and neural drive before movement.",
+  ph:[1,2],warn:"Don't place over heart or broken skin."},
+"compex-recovery":{id:"compex-recovery",n:"Compex — Recovery",yt:"Compex EMS recovery program legs",cat:"recovery_tool",tgt:["Quads","Glutes","Calves"],
+  desc:"Recovery program. Same placement + optional calves (below knee → above ankle, back of leg). Comfortable intensity—gentle massage pulse.",
+  cues:["Recovery program—gentle pulsing","Same placement + optional calves","Comfortable intensity, not strong contractions","Lie down—this is passive"],
+  expl:"Low-frequency pulsing flushes metabolic waste and delivers nutrients. 20-minute flush for your legs.",
+  ph:[1,2],warn:"Don't place over heart."},
+"compression-boots":{id:"compression-boots",n:"Compression Boots",cat:"recovery_tool",tgt:["Legs"],
+  desc:"NormaTec or similar. Legs program, medium-high pressure. Sit/lie back. Good time for supplements or a show.",
+  cues:["Medium-high pressure—firm but not painful","Legs elevated if possible","Full cycle"],
+  expl:"Sequential pneumatic compression mimics natural venous return. Reduces swelling, accelerates lymphatic drainage, cuts next-day stiffness.",
+  ph:[1,2],warn:"Avoid with active DVT/blood clots."},
+};
+
+// SUPPLEMENTS
+const SUPPS=[
+  {id:"supp-collagen",n:"Collagen + Vitamin C",dose:"10-15g + 50mg C",time:"AM / Pre-workout",grp:"am"},
+  {id:"supp-omega3",n:"Omega-3 Fish Oil",dose:"~1500mg EPA+DHA",time:"AM with food",grp:"am"},
+  {id:"supp-vitamind",n:"Vitamin D3 + K2",dose:"2000-4000 IU + 100mcg K2",time:"AM with food",grp:"am"},
+  {id:"supp-creatine",n:"Creatine Monohydrate",dose:"3-5g",time:"AM",grp:"am"},
+  {id:"supp-curcumin",n:"Curcumin (w/ piperine)",dose:"500-1500mg",time:"With lunch",grp:"mid"},
+  {id:"supp-omega3b",n:"Omega-3 (2nd dose)",dose:"~1500mg EPA+DHA",time:"PM with dinner",grp:"pm"},
+  {id:"supp-mag",n:"Magnesium Glycinate",dose:"300-400mg",time:"Before bed",grp:"pm"},
+  {id:"supp-metformin",n:"Metformin",dose:"500mg",time:"With dinner",grp:"pm"},
+];
+
+// PROGRAM SESSIONS
+const SESS={
+  gym:[
+    {id:"hot-tub",rx:{p1:"10 min",p2:"10 min"}},
+    {id:"vibration-plate",rx:{p1:"10 min",p2:"10 min"}},
+    {id:"cars-routine",rx:{p1:"10 min",p2:"10 min"}},
+    {id:"90-90-hip-switch",rx:{p1:"4×30s each side",p2:"3×45s each side"}},
+    {id:"worlds-greatest-stretch",rx:{p1:"3×5 each side",p2:"3×5 each side"}},
+    {id:"deep-squat-hold",rx:{p1:"4×30s (assisted)",p2:"2×90s (free)"}},
+    {id:"couch-stretch",rx:{p1:"3×30s each side",p2:"2×60s each side"}},
+    {id:"wall-ankle-mob",rx:{p1:"3×15 each side",p2:"3×15 each side"}},
+    {id:"dead-hang",rx:{p1:"3×15s",p2:"3×30s"}},
+    {id:"goblet-squat",rx:{p2:"3×8 reps"},phase:2},
+    {id:"turkish-getup",rx:{p2:"2×2 each side"},phase:2},
+    {id:"cossack-squat",rx:{p2:"3×5 each side"},phase:2},
+    {id:"jefferson-curl",rx:{p2:"3×5"},phase:2},
+    {id:"hydro-massager",rx:{p1:"10 min",p2:"10 min"}},
+    {id:"steam-sauna",rx:{p1:"15 min",p2:"15 min"}},
+    {id:"compex-recovery",rx:{p1:"20 min",p2:"20 min"},section:"At Home — Evening"},
+    {id:"compression-boots",rx:{p1:"25 min",p2:"25 min"}},
+  ],
+  home:[
+    {id:"compex-warmup",rx:{p1:"10 min",p2:"10 min"}},
+    {id:"cars-routine",rx:{p1:"10 min",p2:"12 min"}},
+    {id:"90-90-hip-switch",rx:{p1:"3×30s each side"},phase:1},
+    {id:"90-90-pails-rails",rx:{p2:"2 rounds each side"},phase:2},
+    {id:"hip-flexor-pails-rails",rx:{p2:"2 rounds each side"},phase:2},
+    {id:"open-book",rx:{p1:"3×8 each side",p2:"3×8 each side"}},
+    {id:"wall-ankle-mob",rx:{p1:"3×15 each side"},phase:1},
+    {id:"ankle-pails-rails",rx:{p2:"2 rounds each side"},phase:2},
+    {id:"quadruped-rocking",rx:{p1:"2×15",p2:"2×15"}},
+    {id:"compex-recovery",rx:{p1:"20 min",p2:"20 min"}},
+    {id:"compression-boots",rx:{p1:"30 min",p2:"30 min"}},
+  ],
+  recovery:[
+    {id:"hot-tub",rx:{p1:"15 min",p2:"15 min"}},
+    {id:"cars-routine",rx:{p1:"10 min",p2:"10 min"}},
+    {id:"deep-squat-hold",rx:{p1:"2×30s",p2:"1×2 min"}},
+    {id:"hydro-massager",rx:{p1:"10 min",p2:"10 min"}},
+    {id:"steam-sauna",rx:{p1:"20 min",p2:"20 min"}},
+  ],
+  rest:[
+    {id:"cars-routine",rx:{p1:"10 min (optional)",p2:"10 min (optional)"}},
+    {id:"compression-boots",rx:{p1:"30 min (optional)",p2:"30 min (optional)"}},
+  ]
+};
+
+const DAYS={1:{n:"Monday",t:"Full Gym Session",k:"gym",m:85},2:{n:"Tuesday",t:"Home Mobility + Recovery",k:"home",m:55},
+  3:{n:"Wednesday",t:"Full Gym Session",k:"gym",m:85},4:{n:"Thursday",t:"Home Mobility + Recovery",k:"home",m:55},
+  5:{n:"Friday",t:"Full Gym Session",k:"gym",m:85},6:{n:"Saturday",t:"Active Recovery",k:"recovery",m:60},
+  0:{n:"Sunday",t:"Rest + Passive Recovery",k:"rest",m:40}};
+
+const MILESTONES=[
+  {id:"kneel",n:"Kneel without discomfort"},
+  {id:"squat60",n:"Deep squat hold — 60 sec"},
+  {id:"squat120",n:"Deep squat hold — 2 min"},
+  {id:"hang30",n:"Dead hang — 30 sec"},
+  {id:"hang60",n:"Dead hang — 60 sec"},
+  {id:"shinbox",n:"Shinbox get-up without hands"},
+  {id:"tgu-kb",n:"Turkish get-up with KB"},
+  {id:"cossack-floor",n:"Cossack squat — touch floor"},
+  {id:"floor-nohand",n:"Floor to standing — no hands"},
+];
+
+// ==================== DB ====================
+const DB_NAME='rjdata',DB_VER=1;
+let db;
+function openDB(){return new Promise((res,rej)=>{
+  const r=indexedDB.open(DB_NAME,DB_VER);
+  r.onupgradeneeded=e=>{const d=e.target.result;
+    if(!d.objectStoreNames.contains('kv'))d.createObjectStore('kv');};
+  r.onsuccess=e=>{db=e.target.result;res()};r.onerror=rej})}
+function dbGet(k){return new Promise((res,rej)=>{const r=db.transaction('kv').objectStore('kv').get(k);r.onsuccess=()=>res(r.result);r.onerror=rej})}
+function dbSet(k,v){return new Promise((res,rej)=>{const r=db.transaction('kv','readwrite').objectStore('kv').put(v,k);r.onsuccess=()=>res();r.onerror=rej})}
+
+// ==================== STATE ====================
+const S={view:'today',startDate:null,week:1,phaseId:1,
+  checks:{},supps:{},tools:{},milestones:{},sessions:[],
+  libQ:'',libId:null,expandedStep:null,scrollY:0};
+
+function dk(){return new Date().toISOString().slice(0,10)}
+function phaseCalc(){
+  if(!S.startDate){S.week=1;S.phaseId=1;return}
+  const diff=Math.floor((new Date()-new Date(S.startDate+'T00:00:00'))/864e5);
+  S.week=Math.max(1,Math.min(12,Math.floor(diff/7)+1));
+  S.phaseId=S.week<=4?1:2;
+}
+function todaySteps(){return stepsForDow(new Date().getDay())}
+function stepsForDow(dow){
+  const d=DAYS[dow],steps=SESS[d.k]||[];
+  return steps.filter(s=>{
+    if(s.phase&&s.phase!==S.phaseId)return false;
+    const rx=s.rx['p'+S.phaseId];if(!rx)return false;
+    const ex=EX[s.id];if(!ex)return false;
+    if((ex.cat==='warmup_tool'||ex.cat==='recovery_tool')&&S.tools[s.id]===false)return false;
+    return true;
+  }).map(s=>({...s,ex:EX[s.id],rxLabel:s.rx['p'+S.phaseId]}));
+}
+function catStatsForDate(dateStr,dow){
+  const steps=stepsForDow(dow);
+  const ck=S.checks['steps_'+dateStr]||{};
+  const cats={};
+  const meta={warmup_tool:{color:'#e8a84c',label:'Warm-up'},mobility:{color:'#45c4a0',label:'Mobility'},
+    strength:{color:'#a78bfa',label:'Strength'},recovery_tool:{color:'#7b9aff',label:'Recovery'}};
+  steps.forEach((s,i)=>{
+    const cat=s.ex.cat;if(!meta[cat])return;
+    if(!cats[cat])cats[cat]={...meta[cat],total:0,done:0};
+    cats[cat].total++;
+    if(ck[i])cats[cat].done++;
+  });
+  // Supplements tracking
+  const sk=S.supps['supps_'+dateStr]||{};
+  const suppTotal=SUPPS.length;
+  const suppDone=Object.values(sk).filter(Boolean).length;
+  cats['supps']={color:'#ecd06c',label:'Vitamins',total:suppTotal,done:suppDone};
+  return cats;
+}
+
+// ==================== RENDER ====================
+const $=document.getElementById.bind(document);
+function h(t,a,...c){const e=document.createElement(t);
+  if(a)for(const[k,v]of Object.entries(a)){
+    if(k==='class')e.className=v;else if(k.startsWith('on'))e.addEventListener(k.slice(2).toLowerCase(),v);
+    else if(k==='html')e.innerHTML=v;else e.setAttribute(k,v)}
+  c.flat().forEach(x=>{if(x!=null)e.appendChild(typeof x==='string'?document.createTextNode(x):x)});return e}
+
+// Save & restore scroll on re-render
+function render(){
+  const sc=$('app').querySelector('.scroll');
+  if(sc)S.scrollY=sc.scrollTop;
+  const app=$('app');app.innerHTML='';
+  const main=h('div',{class:'scroll'});
+  switch(S.view){
+    case'today':main.appendChild(rToday());break;
+    case'calendar':main.appendChild(rCal());break;
+    case'library':main.appendChild(S.libId?rLibDet():rLib());break;
+    case'progress':main.appendChild(rProg());break;
+    case'settings':main.appendChild(rSet());break;
+  }
+  app.appendChild(main);app.appendChild(rNav());
+  // Restore scroll
+  const sc2=app.querySelector('.scroll');
+  if(sc2)sc2.scrollTop=S.scrollY;
+}
+
+// ==================== TODAY ====================
+function rToday(){
+  const f=h('div');
+  phaseCalc();
+  const day=DAYS[new Date().getDay()];
+  const steps=todaySteps();
+  const pLabel=S.phaseId===1?'Phase 1: Unglue Everything':'Phase 2: Build Strength in New Ranges';
+
+  f.appendChild(h('div',{class:'hdr'},h('div',{class:'logo'},'RubberJoints'),h('div',{class:'pill'},`Week ${S.week} of 12 · ${pLabel}`)));
+  f.appendChild(h('div',{class:'hero'},h('div',{class:'day'},day.n),h('div',{class:'typ'},day.t),
+    h('div',{class:'dur'},`~${day.m} min · ${day.k==='home'?'At Home':'At Gym'}`)));
+
+  // Activity bars
+  const abCard=h('div',{class:'act-bars'});
+  abCard.appendChild(h('div',{class:'ab-title'},"Today's Activity"));
+  const today=dk();
+  const catStats=catStatsForDate(today,new Date().getDay());
+  const catOrder=['warmup_tool','mobility','strength','recovery_tool','supps'];
+  catOrder.forEach(cat=>{
+    const c=catStats[cat];if(!c)return;
+    const pct=c.total?Math.round(c.done/c.total*100):0;
+    const row=h('div',{class:'act-row'});
+    row.innerHTML='<div class="act-label" style="color:'+c.color+'">'+c.label+'</div>'+
+      '<div class="act-track"><div class="act-fill'+(pct===100?' complete':'')+'" style="width:'+pct+'%;background:'+c.color+';color:'+c.color+'"></div></div>'+
+      '<div class="act-count"><span class="act-done">'+c.done+'</span>/'+c.total+'</div>';
+    abCard.appendChild(row);
+  });
+  f.appendChild(abCard);
+
+  // Steps card
+  const card=h('div',{class:'card'});
+  card.appendChild(h('div',{class:'card-t'},'Session'));
+  // Progress bar
+  const ckPre=S.checks['steps_'+today]||{};
+  const donePre=Object.values(ckPre).filter(Boolean).length;
+  const pctPre=steps.length?Math.round(donePre/steps.length*100):0;
+  const prog=h('div',{class:'sess-progress'});
+  prog.innerHTML='<div class="bar-track"><div class="bar-fill" style="width:'+pctPre+'%"></div></div><div class="bar-label">'+donePre+'/'+steps.length+'</div>';
+  card.appendChild(prog);
+  const key='steps_'+today;
+  if(!S.checks[key])S.checks[key]={};
+  let lastCat=null;
+  const catLabels={warmup_tool:'WARM-UP',mobility:'MOBILITY',strength:'STRENGTH',recovery_tool:'RECOVERY'};
+  steps.forEach((s,i)=>{
+    // Section headers based on category change
+    const curCat=s.ex.cat;
+    if(curCat!==lastCat&&catLabels[curCat]){card.appendChild(h('div',{class:'sdiv'},catLabels[curCat]));lastCat=curCat}
+    // Also show custom section dividers (e.g. "At Home — Evening")
+    if(s.section){card.appendChild(h('div',{class:'sdiv'},s.section))}
+    const done=!!S.checks[key][i];
+    const dotCls=s.ex.cat==='warmup_tool'?'dot wtool':s.ex.cat==='recovery_tool'?'dot rtool':s.ex.cat==='strength'?'dot str':'dot mob';
+
+    const row=h('div',{class:'chk'+(done?' done':'')});
+    const box=h('div',{class:'chk-box'});
+    box.addEventListener('click',async(e)=>{
+      e.stopPropagation();
+      S.checks[key][i]=!done;
+      await dbSet('checks',S.checks);
+      render();
+    });
+    row.appendChild(box);
+
+    const body=h('div',{class:'chk-body'});
+    const nm=h('div',{class:'chk-name'},h('span',{class:dotCls}),' '+s.ex.n);
+    body.appendChild(nm);
+    body.appendChild(h('div',{class:'chk-sub'},s.rxLabel));
+
+    // tap body to expand detail
+    body.addEventListener('click',(e)=>{
+      e.stopPropagation();
+      const det=row.querySelector('.detail');
+      if(det)det.classList.toggle('open');
+    });
+
+    // Inline detail (hidden by default)
+    const det=h('div',{class:'detail'});
+    det.appendChild(h('div',null,h('strong',null,'How: '),s.ex.desc));
+    if(s.ex.cues.length){
+      det.appendChild(h('div',{style:'margin-top:6px'},h('strong',null,'Cues:')));
+      s.ex.cues.forEach(c=>det.appendChild(h('div',{class:'cue'},c)));
+    }
+    if(s.ex.warn)det.appendChild(h('div',{style:'margin-top:6px;color:var(--org)'},'⚠ '+s.ex.warn));
+    // Watch Demo button — opens YouTube search for the exercise
+    const ytq=encodeURIComponent(s.ex.yt||s.ex.n+' exercise demo');
+    const ytBtn=h('a',{href:'https://www.youtube.com/results?search_query='+ytq,target:'_blank',
+      style:'display:inline-flex;align-items:center;gap:6px;margin-top:10px;padding:8px 14px;background:rgba(255,0,0,.12);border-radius:8px;color:#ff4444;font-size:12px;font-weight:700;text-decoration:none;cursor:pointer'});
+    ytBtn.innerHTML='<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M23.5 6.2a3 3 0 00-2.1-2.1C19.5 3.5 12 3.5 12 3.5s-7.5 0-9.4.6A3 3 0 00.5 6.2 31.9 31.9 0 000 12a31.9 31.9 0 00.5 5.8 3 3 0 002.1 2.1c1.9.6 9.4.6 9.4.6s7.5 0 9.4-.6a3 3 0 002.1-2.1A31.9 31.9 0 0024 12a31.9 31.9 0 00-.5-5.8zM9.5 15.6V8.4l6.3 3.6-6.3 3.6z"/></svg> Watch Demo';
+    det.appendChild(ytBtn);
+    body.appendChild(det);
+    row.appendChild(body);
+    row.appendChild(h('div',{class:'chk-right'},s.rxLabel));
+    card.appendChild(row);
+  });
+  f.appendChild(card);
+
+  // Supplements card
+  const sc=h('div',{class:'card'});
+  sc.appendChild(h('div',{class:'card-t'},'Vitamins'));
+  const skey='supps_'+today;
+  if(!S.supps[skey])S.supps[skey]={};
+  const grps=[{l:'Morning',g:'am'},{l:'Midday',g:'mid'},{l:'Evening',g:'pm'}];
+  grps.forEach(({l,g})=>{
+    const items=SUPPS.filter(x=>x.grp===g);if(!items.length)return;
+    sc.appendChild(h('div',{class:'sdiv'},l));
+    items.forEach(sp=>{
+      const done=!!S.supps[skey][sp.id];
+      const row=h('div',{class:'chk'+(done?' done':'')});
+      const box=h('div',{class:'chk-box'});
+      box.addEventListener('click',async(e)=>{
+        e.stopPropagation();
+        S.supps[skey][sp.id]=!done;
+        await dbSet('supps',S.supps);
+        render();
+      });
+      row.appendChild(box);
+      const body=h('div',{class:'chk-body'});
+      body.appendChild(h('div',{class:'chk-name'},sp.n));
+      body.appendChild(h('div',{class:'chk-sub'},sp.dose));
+      row.appendChild(body);
+      sc.appendChild(row);
+    });
+  });
+  f.appendChild(sc);
+  return f;
+}
+
+// ==================== LIBRARY ====================
+function rLib(){
+  const f=h('div');
+  f.appendChild(h('div',{class:'hdr'},h('div',{class:'logo'},'Exercise Library')));
+  const inp=h('input',{class:'sinput',type:'text',placeholder:'Search exercises...',value:S.libQ});
+  inp.addEventListener('input',e=>{S.libQ=e.target.value;S.scrollY=0;render()});
+  f.appendChild(inp);
+  const q=S.libQ.toLowerCase();
+  const all=Object.values(EX).filter(e=>!q||e.n.toLowerCase().includes(q)||e.tgt.some(t=>t.toLowerCase().includes(q))||e.cat.includes(q));
+  const grps={warmup_tool:'Warm-Up Tools',mobility:'Mobility',strength:'Strength',recovery_tool:'Recovery Tools'};
+  Object.entries(grps).forEach(([cat,label])=>{
+    const items=all.filter(e=>e.cat===cat);if(!items.length)return;
+    f.appendChild(h('div',{class:'sdiv',style:'margin-top:8px'},label));
+    items.forEach(ex=>{
+      const c=h('div',{class:'lcard',onClick:()=>{S.libId=ex.id;S.scrollY=0;render()}});
+      c.appendChild(h('div',{class:'ln'},ex.n));
+      c.appendChild(h('div',{class:'lm'},ex.tgt.join(', ')));
+      f.appendChild(c);
+    });
+  });
+  return f;
+}
+function rLibDet(){
+  const ex=EX[S.libId];if(!ex){S.libId=null;return rLib()}
+  const f=h('div',{class:'ldet'});
+  f.appendChild(h('button',{class:'bbtn',onClick:()=>{S.libId=null;S.scrollY=0;render()}},'← Back'));
+  f.appendChild(h('h3',null,ex.n));
+  const cl={warmup_tool:'Warm-Up Tool',recovery_tool:'Recovery Tool',strength:'Strength',mobility:'Mobility'};
+  f.appendChild(h('div',{class:'lcat'},cl[ex.cat]||ex.cat));
+  if(ex.tgt.length){const d=h('div',{style:'margin-bottom:12px'});ex.tgt.forEach(t=>d.appendChild(h('span',{class:'tag'},t)));f.appendChild(d)}
+  [['How To Do It',ex.desc],['What This Does',ex.expl],['Caution',ex.warn]].forEach(([t,v])=>{
+    if(!v)return;const s=h('div',{class:'lsec'});s.appendChild(h('div',{class:'lst'},t));s.appendChild(h('p',null,v));f.appendChild(s)});
+  if(ex.cues.length){const s=h('div',{class:'lsec'});s.appendChild(h('div',{class:'lst'},'Key Cues'));
+    ex.cues.forEach(c=>{const d=h('div',{style:'font-size:13px;color:var(--tx2);padding-left:14px;position:relative;margin:3px 0'});
+      d.innerHTML='<span style="position:absolute;left:0;color:var(--acc)">•</span>'+c;s.appendChild(d)});f.appendChild(s)}
+  // Watch Demo button
+  const ytq2=encodeURIComponent(ex.yt||ex.n+' exercise demo');
+  const ytBtn2=h('a',{href:'https://www.youtube.com/results?search_query='+ytq2,target:'_blank',
+    style:'display:inline-flex;align-items:center;gap:6px;margin-top:6px;padding:10px 18px;background:rgba(255,0,0,.12);border-radius:10px;color:#ff4444;font-size:13px;font-weight:700;text-decoration:none;cursor:pointer'});
+  ytBtn2.innerHTML='<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M23.5 6.2a3 3 0 00-2.1-2.1C19.5 3.5 12 3.5 12 3.5s-7.5 0-9.4.6A3 3 0 00.5 6.2 31.9 31.9 0 000 12a31.9 31.9 0 00.5 5.8 3 3 0 002.1 2.1c1.9.6 9.4.6 9.4.6s7.5 0 9.4-.6a3 3 0 002.1-2.1A31.9 31.9 0 0024 12a31.9 31.9 0 00-.5-5.8zM9.5 15.6V8.4l6.3 3.6-6.3 3.6z"/></svg> Watch Demo';
+  f.appendChild(ytBtn2);
+  return f;
+}
+
+// ==================== PROGRESS ====================
+function rProg(){
+  const f=h('div');
+  f.appendChild(h('div',{class:'hdr'},h('div',{class:'logo'},'Progress'),
+    h('div',{class:'pill'},`Week ${S.week} · Phase ${S.phaseId}`)));
+
+  const logs=S.sessions||[];
+  const now=new Date(),ws=new Date(now);ws.setDate(now.getDate()-now.getDay());
+  const thisWeek=logs.filter(l=>new Date(l.d)>=ws);
+
+  const g=h('div',{class:'pgrid'});
+  g.appendChild(h('div',{class:'pbox'},h('div',{class:'v'},String(thisWeek.length)),h('div',{class:'l'},'This Week')));
+  g.appendChild(h('div',{class:'pbox'},h('div',{class:'v'},String(logs.length)),h('div',{class:'l'},'Total Sessions')));
+
+  // Count today's completion rates
+  const today=dk(),ck=S.checks['steps_'+today]||{};
+  const steps=todaySteps();
+  const todayDone=Object.values(ck).filter(Boolean).length;
+  g.appendChild(h('div',{class:'pbox'},h('div',{class:'v'},steps.length?Math.round(todayDone/steps.length*100)+'%':'—'),h('div',{class:'l'},"Today's Session")));
+
+  const allSupps=SUPPS.length,sk=S.supps['supps_'+today]||{};
+  const suppsDone=Object.values(sk).filter(Boolean).length;
+  g.appendChild(h('div',{class:'pbox'},h('div',{class:'v'},`${suppsDone}/${allSupps}`),h('div',{class:'l'},'Vitamins Today')));
+  f.appendChild(g);
+
+  // Milestones
+  const mc=h('div',{class:'card'});
+  mc.appendChild(h('div',{class:'card-t'},'Milestones'));
+  MILESTONES.forEach(ms=>{
+    const data=S.milestones[ms.id];const done=data&&data.done;
+    const item=h('div',{class:'ms-item'});
+    item.appendChild(h('div',{class:'ms-dot'+(done?' dn':'')},done?'✓':''));
+    const info=h('div',{style:'flex:1'});
+    info.appendChild(h('div',{class:'ms-n'},ms.n));
+    info.appendChild(h('div',{class:'ms-s'},done?'Achieved '+data.date:'Not yet'));
+    item.appendChild(info);
+    if(!done){item.appendChild(h('button',{class:'ms-btn',onClick:async()=>{
+      S.milestones[ms.id]={done:true,date:dk()};await dbSet('milestones',S.milestones);render()
+    }},'✓ Done'))}
+    mc.appendChild(item);
+  });
+  f.appendChild(mc);
+
+  // Sessions are now auto-logged when the app loads the next day
+  return f;
+}
+
+// ==================== CALENDAR ====================
+function rCal(){
+  const f=h('div');
+  phaseCalc();
+  f.appendChild(h('div',{class:'hdr'},h('div',{class:'logo'},'Weekly Activity'),
+    h('div',{class:'pill'},'Week '+S.week+' of 12')));
+
+  const now=new Date();
+  const todayStr=dk();
+  // Get Monday of this week
+  const dayOfWeek=now.getDay();
+  const mon=new Date(now);mon.setDate(now.getDate()-(dayOfWeek===0?6:dayOfWeek-1));
+
+  const week=h('div',{class:'cal-week'});
+  const dayNames=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
+  const dowMap=[1,2,3,4,5,6,0]; // Mon=1 through Sun=0
+
+  for(let i=0;i<7;i++){
+    const d=new Date(mon);d.setDate(mon.getDate()+i);
+    const dateStr=d.toISOString().slice(0,10);
+    const dow=dowMap[i];
+    const dayInfo=DAYS[dow];
+    const isToday=dateStr===todayStr;
+    const isFuture=d>now&&!isToday;
+
+    const card=h('div',{class:'cal-day'+(isToday?' is-today':'')});
+
+    // Header row
+    const hdr=h('div',{class:'cal-day-hdr'});
+    hdr.appendChild(h('div',{class:'cal-day-name',style:isToday?'color:var(--acc)':''},dayNames[i]+(isToday?' (Today)':'')));
+    hdr.appendChild(h('div',{class:'cal-day-date'},d.toLocaleDateString('en-US',{month:'short',day:'numeric'})));
+    card.appendChild(hdr);
+    card.appendChild(h('div',{class:'cal-day-type'},dayInfo.t+' · ~'+dayInfo.m+' min'));
+
+    if(isFuture){
+      card.appendChild(h('div',{class:'cal-empty'},'Upcoming'));
+    } else {
+      const stats=catStatsForDate(dateStr,dow);
+      const bars=h('div',{class:'cal-bars'});
+      const catOrder2=['warmup_tool','mobility','strength','recovery_tool','supps'];
+      let hasAny=false;
+      catOrder2.forEach(cat=>{
+        const c=stats[cat];if(!c)return;hasAny=true;
+        const pct=c.total?Math.round(c.done/c.total*100):0;
+        const row=h('div',{class:'cal-bar-row'});
+        row.innerHTML='<div class="cal-bar-lbl" style="color:'+c.color+'">'+c.label+'</div>'+
+          '<div class="cal-bar-track"><div class="cal-bar-fill'+(pct===100?' full':'')+'" style="width:'+pct+'%;background:'+c.color+';color:'+c.color+'"></div></div>'+
+          '<div class="cal-bar-ct"><span class="dn">'+c.done+'</span>/'+c.total+'</div>';
+        bars.appendChild(row);
+      });
+      if(hasAny)card.appendChild(bars);
+      else card.appendChild(h('div',{class:'cal-empty'},'No data'));
+    }
+    week.appendChild(card);
+  }
+  f.appendChild(week);
+  return f;
+}
+
+// ==================== SETTINGS ====================
+function rSet(){
+  const f=h('div');
+  f.appendChild(h('div',{class:'hdr'},h('div',{class:'logo'},'Settings')));
+
+  // Start date
+  const dc=h('div',{class:'card'});
+  dc.appendChild(h('div',{class:'card-t'},'Program Start Date'));
+  const dr=h('div',{class:'srow'});
+  const di=h('div');
+  di.appendChild(h('div',{class:'slbl'},'When did you start?'));
+  di.appendChild(h('div',{class:'ssub'},S.startDate?`Week ${S.week} · Phase ${S.phaseId}`:'Not set — defaults to Week 1'));
+  dr.appendChild(di);
+  const inp=h('input',{type:'date',value:S.startDate||''});
+  inp.addEventListener('change',async e=>{S.startDate=e.target.value;phaseCalc();await dbSet('startDate',S.startDate);render()});
+  dr.appendChild(inp);dc.appendChild(dr);f.appendChild(dc);
+
+  // Tools
+  const tc=h('div',{class:'card'});
+  tc.appendChild(h('div',{class:'card-t'},'Recovery Tools Available'));
+  tc.appendChild(h('div',{style:'font-size:12px;color:var(--tx3);margin-bottom:8px'},'Disabled tools are removed from sessions'));
+  const tools=[['hot-tub','Hot Tub'],['vibration-plate','Vibration Plate'],['hydro-massager','Hydro Massager'],
+    ['steam-sauna','Steam Sauna'],['dry-sauna','Dry Sauna'],['compex-warmup','Compex (Warmup)'],
+    ['compex-recovery','Compex (Recovery)'],['compression-boots','Compression Boots']];
+  tools.forEach(([id,label])=>{
+    const on=S.tools[id]!==false;
+    const row=h('div',{class:'srow'});
+    row.appendChild(h('div',{class:'slbl'},label));
+    const tog=h('div',{class:'tog'+(on?' on':'')});
+    tog.appendChild(h('i'));
+    tog.addEventListener('click',async()=>{S.tools[id]=!on;await dbSet('tools',S.tools);render()});
+    row.appendChild(tog);tc.appendChild(row);
+  });
+  f.appendChild(tc);
+
+  // Reset
+  const rc=h('div',{class:'card'});
+  rc.appendChild(h('div',{class:'card-t'},'Data'));
+  const rr=h('div',{class:'srow'});
+  rr.appendChild(h('div',{class:'slbl'},'Reset all progress'));
+  rr.appendChild(h('button',{style:'background:var(--red);color:#fff;border:none;padding:8px 16px;border-radius:8px;font-size:13px;font-weight:600;cursor:pointer',
+    onClick:async()=>{if(confirm('Reset all data?')){indexedDB.deleteDatabase(DB_NAME);S.startDate=null;S.checks={};S.supps={};S.tools={};S.milestones={};S.sessions=[];S.view='today';await openDB();render()}}},'Reset'));
+  rc.appendChild(rr);f.appendChild(rc);
+  return f;
+}
+
+// ==================== NAV ====================
+function rNav(){
+  const nav=h('div',{class:'nav'});
+  const tabs=[
+    {id:'today',l:'Today',svg:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>'},
+    {id:'calendar',l:'Week',svg:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>'},
+    {id:'progress',l:'Progress',svg:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22,12 18,12 15,21 9,3 6,12 2,12"/></svg>'},
+    {id:'settings',l:'Settings',svg:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 01-2.83 2.83l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-4 0v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83-2.83l.06-.06A1.65 1.65 0 004.68 15a1.65 1.65 0 00-1.51-1H3a2 2 0 010-4h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 012.83-2.83l.06.06A1.65 1.65 0 009 4.68a1.65 1.65 0 001-1.51V3a2 2 0 014 0v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 2.83l-.06.06A1.65 1.65 0 0019.4 9a1.65 1.65 0 001.51 1H21a2 2 0 010 4h-.09a1.65 1.65 0 00-1.51 1z"/></svg>'}
+  ];
+  tabs.forEach(t=>{
+    const active=S.view===t.id||(S.view==='library'&&t.id==='library');
+    const b=h('button',{class:active?'on':'',html:t.svg+'<span>'+t.l+'</span>',
+      onClick:()=>{S.view=t.id;S.libId=null;S.libQ='';S.scrollY=0;render()}});
+    nav.appendChild(b);
+  });
+  return nav;
+}
+
+// Auto-log any past days that had checked exercises but weren't logged
+async function autoLogPastDays(){
+  const today=dk();
+  // Look back up to 14 days for unclaimed sessions
+  for(let d=1;d<=14;d++){
+    const dt=new Date();dt.setDate(dt.getDate()-d);
+    const dateStr=dt.toISOString().slice(0,10);
+    // Skip if already logged
+    if(S.sessions.find(s=>s.d===dateStr))continue;
+    const ck=S.checks['steps_'+dateStr];
+    if(!ck)continue;
+    const done=Object.values(ck).filter(Boolean).length;
+    if(done===0)continue;
+    // Had activity — auto-log it
+    const dow=dt.getDay();
+    const steps=stepsForDow(dow);
+    S.sessions.push({d:dateStr,done:done,total:steps.length});
+  }
+  await dbSet('sessions',S.sessions);
+}
+
+// ==================== INIT ====================
+async function init(){
+  await openDB();
+  S.startDate=await dbGet('startDate')||null;
+  S.checks=await dbGet('checks')||{};
+  S.supps=await dbGet('supps')||{};
+  S.tools=await dbGet('tools')||{};
+  S.milestones=await dbGet('milestones')||{};
+  S.sessions=await dbGet('sessions')||[];
+  phaseCalc();
+  // Auto-log past days that had activity but weren't logged
+  await autoLogPastDays();
+  render();
+}
+init();
+</script>
+</body>
+</html>
